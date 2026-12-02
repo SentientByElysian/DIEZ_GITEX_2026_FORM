@@ -26,7 +26,7 @@ body {
 
 .brand {
   display: block;
-  width: clamp(10.5rem, 27vw, 15rem);
+  width: clamp(12.075rem, 31.05vw, 17.25rem);
   height: auto;
 }
 
