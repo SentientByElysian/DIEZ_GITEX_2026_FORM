@@ -15,7 +15,32 @@ body, h1, p {
 
 body {
   position: relative;
+  isolation: isolate;
   background: linear-gradient(145deg, #12244b, #070e20 72%);
+}
+
+.layout::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  left: 50%;
+  width: clamp(43rem, 58vw, 47rem);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  pointer-events: none;
+  background: url("assets/wireframe.webp") center / contain no-repeat;
+  opacity: 0.74;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .layout::before {
+    animation: wireframe-rotate 90s linear infinite;
+  }
+}
+
+@keyframes wireframe-rotate {
+  to { transform: rotate(1turn); }
 }
 
 .site-header {
@@ -31,8 +56,10 @@ body {
 }
 
 .layout {
+  position: relative;
   display: grid;
   place-items: center;
+  overflow: clip;
   min-height: 100vh;
   min-height: 100svh;
   padding: clamp(4.5rem, 9vw, 6rem) clamp(1rem, 4vw, 3rem);
