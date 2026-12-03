@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#070e20">
   <title>Register your interest | Dubai Silicon Oasis</title>
   <link rel="stylesheet" href="styles.css">
-  <script src="topics.js" defer></script>
+  <script src="form.js" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -15,34 +15,40 @@
 
   <main class="layout">
     <section class="card" aria-labelledby="form-heading">
+      <div class="form-progress" id="form-progress" role="progressbar" aria-label="Form progress" aria-valuemin="0" aria-valuemax="2" aria-valuenow="1" hidden></div>
       <h1 id="form-heading">Register your interest</h1>
-      <form name="gitex-leads" method="POST" action="/thanks/" data-netlify="true" netlify-honeypot="bot-field">
+      <form id="lead-form" name="gitex-leads" method="POST" action="/thanks/" data-netlify="true" netlify-honeypot="bot-field">
         <p hidden><label>Leave this field empty <input name="bot-field" autocomplete="off"></label></p>
 
-        <div class="field">
-          <label for="name">Name</label>
-          <input id="name" name="name" autocomplete="name" maxlength="120" pattern=".*\S.*" required>
+        <div class="field" id="name-step">
+          <label id="name-label" for="name">Name</label>
+          <input id="name" name="name" autocomplete="name" placeholder="Your full name" maxlength="120" pattern=".*\S.*" required>
         </div>
 
-        <div class="field">
-          <label for="email">Email</label>
-          <input id="email" name="email" type="email" autocomplete="email" maxlength="254" required>
-        </div>
-
-        <div class="field">
-          <label for="intent">Intent</label>
-          <div class="select-wrap">
-            <select id="intent" name="intent" required>
-              <option value="">Choose a topic</option>
-              <option value="Grow">Grow</option>
-              <option value="Innovate">Innovate</option>
-              <option value="Connect">Connect</option>
-              <option value="Engage">Engage</option>
-            </select>
+        <fieldset class="form-step" id="details-step" aria-labelledby="form-heading">
+          <div class="field">
+            <label for="email">What’s your email address?</label>
+            <input id="email" name="email" type="email" autocomplete="email" placeholder="alex@example.com" maxlength="254" required>
           </div>
-        </div>
 
-        <button class="button" type="submit">Submit</button>
+          <div class="field">
+            <label for="intent">Intent</label>
+            <div class="select-wrap">
+              <select id="intent" name="intent" required>
+                <option value="">Choose a topic</option>
+                <option value="Grow">Grow</option>
+                <option value="Innovate">Innovate</option>
+                <option value="Connect">Connect</option>
+                <option value="Engage">Engage</option>
+              </select>
+            </div>
+          </div>
+        </fieldset>
+
+        <div class="form-actions">
+          <button class="button" id="form-submit" type="submit">Submit</button>
+          <button class="back-button" id="form-back" type="button" hidden>Back</button>
+        </div>
       </form>
     </section>
   </main>

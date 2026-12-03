@@ -80,6 +80,7 @@ body {
   font-size: clamp(1.625rem, 3vw, 2.125rem);
   line-height: 1.1;
   letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
 }
 
 form {
@@ -91,6 +92,35 @@ form {
 .field {
   display: grid;
   gap: 0.4375rem;
+}
+
+.form-progress {
+  width: 3.5rem;
+  height: 0.25rem;
+  margin-bottom: 1rem;
+  border-radius: 1rem;
+  background: linear-gradient(to right, #102e71 50%, #d8e6ff 50%);
+}
+
+.form-progress[aria-valuenow="2"] {
+  background: #102e71;
+}
+
+.form-step {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.form-step[hidden], .field[hidden] {
+  display: none;
+}
+
+.form-actions {
+  display: grid;
 }
 
 label {
@@ -146,6 +176,18 @@ select {
 
 .button:hover {
   background: #164594;
+}
+
+.back-button {
+  justify-self: center;
+  min-height: 2.75rem;
+  padding-inline: 0.75rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 :focus-visible {
