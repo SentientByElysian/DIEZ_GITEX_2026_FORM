@@ -76,6 +76,8 @@ function setupForm(form) {
 
   form.querySelector("#name-label").hidden = true;
   name.setAttribute("aria-labelledby", heading.id);
+  // Netlify uses the static label when it registers the form at deploy time.
+  form.querySelector("#email-label").textContent = "What’s your email address?";
   clearConfirmation();
   showNameStep();
   progress.hidden = false;
