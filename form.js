@@ -152,6 +152,14 @@ function setupForm(form) {
   let language = getLanguage(url);
   let invalidField;
   let stopIdleTimer;
+  let pendingError;
+  let traversing = false;
+  let submissionAttempted = false;
+
+  function stepFromState(state) {
+    const index = state?.diezFormStep;
+    return Number.isInteger(index) && index >= 0 && index < steps.length ? index : undefined;
+  }
 
   function firstName() {
     return name.value.trim().split(/\s+/u)[0];
@@ -197,13 +205,29 @@ function setupForm(form) {
       stopIdleTimer?.();
       stopIdleTimer = undefined;
     } else if (!stopIdleTimer) {
-      stopIdleTimer = watchInactivity(() => {
-        clearConfirmation();
-        form.reset();
-        goTo(0);
-      });
+      stopIdleTimer = watchInactivity(resetForm);
     }
     render();
+  }
+
+  function traverse(offset) {
+    traversing = true;
+    history.go(offset);
+  }
+
+  function resetForm() {
+    clearConfirmation();
+    form.reset();
+    if (step > 0 && !traversing) traverse(-step);
+  }
+
+  function showError(field) {
+    invalidField = field;
+    field.setAttribute("aria-invalid", "true");
+    field.setAttribute("aria-describedby", error.id);
+    error.textContent = copy[language].errors[step];
+    error.hidden = false;
+    field.focus();
   }
 
   function isValid(field) {
@@ -211,6 +235,32 @@ function setupForm(form) {
     if (field.name === "mobile") return validMobile(field.value);
     if (field.name === "email") return /@[^@\s]+\.[^@\s]+$/u.test(field.value);
     return true;
+  }
+
+  function restoreStep(index, moveFocus) {
+    const incomplete = fields.slice(0, index).findIndex(field => !isValid(field));
+    if (incomplete !== -1) {
+      // Old entries can outlive the draft, for example after an inactivity reset.
+      traverse(incomplete - index);
+      return;
+    }
+
+    const changed = step !== index;
+    goTo(index);
+    const field = pendingError;
+    pendingError = undefined;
+    if (field === fields[step]) showError(field);
+    else if (moveFocus && changed) heading.focus();
+  }
+
+  function back() {
+    if (step === 0 || traversing) return;
+    traverse(-1);
+  }
+
+  const initialStep = stepFromState(history.state);
+  if (initialStep === undefined) {
+    history.replaceState({ ...history.state, diezFormStep: 0 }, "");
   }
 
   form.noValidate = true;
@@ -221,33 +271,72 @@ function setupForm(form) {
   });
   progress.hidden = false;
 
-  backButton.addEventListener("click", () => {
-    goTo(step - 1);
-    fields[step].focus();
+  window.addEventListener("popstate", event => {
+    traversing = false;
+    const index = stepFromState(event.state);
+    if (index === undefined) return;
+
+    const currentUrl = new URL(window.location.href);
+    if (getLanguage(currentUrl) !== language) {
+      setLanguageInUrl(currentUrl, language);
+      history.replaceState(event.state, "", currentUrl);
+    }
+    restoreStep(index, true);
   });
+
+  window.addEventListener("pageshow", event => {
+    if (!event.persisted) return;
+    traversing = false;
+    if (submissionAttempted) {
+      submissionAttempted = false;
+      resetForm();
+    }
+  });
+
+  backButton.addEventListener("click", back);
+  window.addEventListener("keydown", event => {
+    if (event.key !== "Escape" || event.defaultPrevented || event.repeat || event.isComposing ||
+        event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (step === 0 || traversing || document.fullscreenElement) return;
+    const active = document.activeElement;
+    // Native controls can use Escape to dismiss a picker, suggestions, or an editor.
+    if (active?.isContentEditable || active?.closest("input, select, textarea, dialog[open]")) return;
+    event.preventDefault();
+    back();
+  });
+
   form.addEventListener("input", event => {
     if (event.target === invalidField) clearError();
   });
   form.addEventListener("submit", event => {
+    if (traversing) {
+      event.preventDefault();
+      return;
+    }
     const isLast = step === steps.length - 1;
     const invalid = isLast ? fields.find(field => !isValid(field)) : (isValid(fields[step]) ? undefined : fields[step]);
     if (invalid) {
       event.preventDefault();
-      goTo(fields.indexOf(invalid));
-      invalidField = invalid;
-      invalid.setAttribute("aria-invalid", "true");
-      invalid.setAttribute("aria-describedby", error.id);
-      error.hidden = false;
-      error.textContent = copy[language].errors[step];
-      invalid.focus();
+      const index = fields.indexOf(invalid);
+      if (index === step) {
+        showError(invalid);
+      } else {
+        pendingError = invalid;
+        traverse(index - step);
+      }
       return;
     }
     if (!isLast) {
       event.preventDefault();
-      goTo(step + 1);
-      fields[step].focus();
+      const next = step + 1;
+      history.pushState({ ...history.state, diezFormStep: next }, "");
+      goTo(next);
+      heading.focus();
       return;
     }
+    submissionAttempted = true;
+    stopIdleTimer?.();
+    stopIdleTimer = watchInactivity(resetForm);
     try {
       sessionStorage.setItem(confirmationKey, JSON.stringify({
         firstName: firstName(),
@@ -258,6 +347,8 @@ function setupForm(form) {
       // Netlify submission still works when browser storage is unavailable.
     }
   });
+
+  if (initialStep > 0) restoreStep(initialStep, false);
 }
 
 function setupConfirmation(heading) {
