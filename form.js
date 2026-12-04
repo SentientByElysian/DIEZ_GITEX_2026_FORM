@@ -1,3 +1,38 @@
+const copy = {
+  en: {
+    headings: [
+      "Hi there! What’s your name?",
+      "What’s your mobile number, {name}?",
+      "Thanks, {name}! What’s your email address?",
+      "What company are you with?",
+      "How can we help, {name}?"
+    ],
+    labels: ["Full name", "Mobile number", "Email address", "Company name (optional)"],
+    placeholders: ["Your full name", "+971 50 123 4567", "alex@example.com", "Company name (optional)"],
+    inquiry: "Your Inquiry", comment: "Comment", commentHint: "Comment (optional)",
+    options: ["Choose an inquiry", "Setup Business", "Grow my business", "Innovate with Dubai Silicon Oasis", "Engage with Dubai Silicon Oasis"],
+    next: "Continue", back: "Back", submit: "Submit", progress: "Form progress", language: "Language",
+    errors: ["Enter your name.", "Enter a UAE mobile number such as 050 123 4567, or include your country code.", "Enter an email address like alex@example.com.", "", "Choose an inquiry."],
+    thanks: "Thanks, {name}!", received: "We’ve received your inquiry."
+  },
+  ar: {
+    headings: [
+      "أهلًا! ما اسمك؟",
+      "ما رقم هاتفك المتحرك يا {name}؟",
+      "شكرًا يا {name}! ما عنوان بريدك الإلكتروني؟",
+      "ما اسم شركتك؟",
+      "كيف يمكننا مساعدتك يا {name}؟"
+    ],
+    labels: ["الاسم الكامل", "رقم الهاتف المتحرك", "البريد الإلكتروني", "اسم الشركة (اختياري)"],
+    placeholders: ["اسمك الكامل", "+971 50 123 4567", "alex@example.com", "اسم الشركة (اختياري)"],
+    inquiry: "استفسارك", comment: "تعليق", commentHint: "تعليق (اختياري)",
+    options: ["اختر نوع الاستفسار", "تأسيس عمل تجاري", "تنمية أعمالي", "الابتكار مع واحة دبي للسيليكون", "التفاعل مع واحة دبي للسيليكون"],
+    next: "متابعة", back: "رجوع", submit: "إرسال", progress: "تقدّم النموذج", language: "اللغة",
+    errors: ["أدخل اسمك.", "أدخل رقم هاتف متحرك إماراتيًا مثل 050 123 4567، أو أضف رمز بلدك.", "أدخل عنوان بريد إلكتروني مثل alex@example.com.", "", "اختر نوع الاستفسار."],
+    thanks: "شكرًا يا {name}!", received: "لقد استلمنا استفسارك."
+  }
+};
+
 const confirmationKey = "gitex-confirmation";
 const inactivityLimit = 3 * 60 * 1000;
 
@@ -43,107 +78,228 @@ function clearConfirmation() {
   }
 }
 
+function validMobile(value) {
+  const number = value.trim()
+    .replace(/[٠-٩]/gu, digit => String(digit.codePointAt(0) - 0x0660))
+    .replace(/[۰-۹]/gu, digit => String(digit.codePointAt(0) - 0x06f0));
+  if (!/^\+?[0-9][0-9 ()-]*$/u.test(number)) return false;
+  const compact = number.replace(/[ ()-]/gu, "");
+  if (compact.startsWith("+971")) return /^\+9715\d{8}$/u.test(compact);
+  return /^05\d{8}$/u.test(compact) || /^\+[1-9]\d{6,14}$/u.test(compact);
+}
+
+function getLanguage(url) {
+  return url.searchParams.get("lang")?.toLowerCase() === "ar" ? "ar" : "en";
+}
+
+function setLanguageInUrl(url, language) {
+  if (language === "ar") {
+    url.searchParams.set("lang", "ar");
+  } else {
+    url.searchParams.delete("lang");
+  }
+}
+
+function setupLanguageToggle(language, onChange) {
+  const toggle = document.querySelector(".language-toggle");
+  const buttons = toggle.querySelectorAll("[data-language]");
+
+  function select(selected) {
+    document.documentElement.lang = selected;
+    document.documentElement.dir = selected === "ar" ? "rtl" : "ltr";
+    toggle.setAttribute("aria-label", copy[selected].language);
+    for (const button of buttons) {
+      button.setAttribute("aria-pressed", String(button.dataset.language === selected));
+    }
+    onChange(selected);
+  }
+
+  for (const button of buttons) {
+    button.addEventListener("click", () => {
+      const url = new URL(window.location.href);
+      setLanguageInUrl(url, button.dataset.language);
+      history.replaceState(history.state, "", url);
+      select(button.dataset.language);
+    });
+  }
+  select(language);
+  toggle.hidden = false;
+}
+
+function personalize(value, firstName) {
+  return value.replace("{name}", () => "\u2068" + firstName + "\u2069");
+}
+
 function setupForm(form) {
-  const name = form.elements.namedItem("name");
-  const email = form.elements.namedItem("email");
-  const picker = form.elements.namedItem("intent");
+  const fields = ["name", "mobile", "email", "company", "intent"].map(key => form.elements.namedItem(key));
+  const [name, , , , inquiry] = fields;
+  const comment = form.elements.namedItem("comment");
+  const steps = [...form.querySelectorAll("[data-step]")];
   const heading = document.querySelector("#form-heading");
   const progress = document.querySelector("#form-progress");
-  const nameStep = form.querySelector("#name-step");
-  const detailsStep = form.querySelector("#details-step");
+  const error = document.querySelector("#form-error");
   const submitButton = form.querySelector("#form-submit");
   const backButton = form.querySelector("#form-back");
-  let stopIdleTimer;
-
-  const intent = new URLSearchParams(window.location.search).get("intent")?.trim().toLowerCase();
-  const topic = Array.from(picker.options).find(option => option.value && option.value.toLowerCase() === intent);
+  const url = new URL(window.location.href);
+  const requestedIntent = url.searchParams.get("intent")?.trim().toLowerCase();
+  const topic = Array.from(inquiry.options).find(option => option.value && option.dataset.intent === requestedIntent);
   if (topic) {
     topic.defaultSelected = true;
     topic.selected = true;
   }
 
-  function showNameStep() {
-    stopIdleTimer?.();
-    stopIdleTimer = undefined;
-    heading.textContent = "Hi there! What’s your name?";
-    nameStep.hidden = false;
-    detailsStep.hidden = true;
-    detailsStep.disabled = true;
-    backButton.hidden = true;
-    submitButton.textContent = "Continue";
-    progress.setAttribute("aria-valuenow", "1");
+  let step = 0;
+  let language = getLanguage(url);
+  let invalidField;
+  let stopIdleTimer;
+
+  function firstName() {
+    return name.value.trim().split(/\s+/u)[0];
   }
 
-  form.querySelector("#name-label").hidden = true;
-  name.setAttribute("aria-labelledby", heading.id);
-  // Netlify uses the static label when it registers the form at deploy time.
-  form.querySelector("#email-label").textContent = "What’s your email address?";
+  function render() {
+    const text = copy[language];
+    const isLast = step === steps.length - 1;
+    heading.textContent = personalize(text.headings[step], firstName());
+    steps.forEach((element, index) => { element.hidden = index !== step; });
+    fields.slice(0, 4).forEach((field, index) => {
+      field.labels[0].hidden = true;
+      field.setAttribute("aria-label", text.labels[index]);
+      field.placeholder = text.placeholders[index];
+    });
+    inquiry.labels[0].textContent = text.inquiry;
+    comment.labels[0].textContent = text.comment;
+    comment.placeholder = text.commentHint;
+    Array.from(inquiry.options).forEach((option, index) => { option.textContent = text.options[index]; });
+    submitButton.textContent = isLast ? text.submit : text.next;
+    submitButton.classList.toggle("is-continue", !isLast);
+    backButton.hidden = step === 0;
+    backButton.textContent = text.back;
+    progress.setAttribute("aria-label", text.progress);
+    progress.setAttribute("aria-valuenow", String(step + 1));
+    progress.style.setProperty("--progress", `${(step + 1) * 20}%`);
+    document.title = language === "ar" ? "سجّل اهتمامك | واحة دبي للسيليكون" : "Register your interest | Dubai Silicon Oasis";
+    if (invalidField) error.textContent = text.errors[step];
+  }
+
+  function clearError() {
+    invalidField?.removeAttribute("aria-invalid");
+    invalidField?.removeAttribute("aria-describedby");
+    invalidField = undefined;
+    error.textContent = "";
+    error.hidden = true;
+  }
+
+  function goTo(index) {
+    clearError();
+    step = index;
+    if (step < 2) {
+      stopIdleTimer?.();
+      stopIdleTimer = undefined;
+    } else if (!stopIdleTimer) {
+      stopIdleTimer = watchInactivity(() => {
+        clearConfirmation();
+        form.reset();
+        goTo(0);
+      });
+    }
+    render();
+  }
+
+  function isValid(field) {
+    if (!field.validity.valid) return false;
+    if (field.name === "mobile") return validMobile(field.value);
+    if (field.name === "email") return /@[^@\s]+\.[^@\s]+$/u.test(field.value);
+    return true;
+  }
+
+  form.noValidate = true;
   clearConfirmation();
-  showNameStep();
+  setupLanguageToggle(language, selected => {
+    language = selected;
+    render();
+  });
   progress.hidden = false;
 
   backButton.addEventListener("click", () => {
-    showNameStep();
-    name.focus();
+    goTo(step - 1);
+    fields[step].focus();
   });
-
+  form.addEventListener("input", event => {
+    if (event.target === invalidField) clearError();
+  });
   form.addEventListener("submit", event => {
-    const firstName = name.value.trim().split(/\s+/u)[0];
-    if (detailsStep.hidden) {
+    const isLast = step === steps.length - 1;
+    const invalid = isLast ? fields.find(field => !isValid(field)) : (isValid(fields[step]) ? undefined : fields[step]);
+    if (invalid) {
       event.preventDefault();
-      heading.textContent = `Nice to meet you, ${firstName}!`;
-      nameStep.hidden = true;
-      detailsStep.hidden = false;
-      detailsStep.disabled = false;
-      backButton.hidden = false;
-      submitButton.textContent = "Submit";
-      progress.setAttribute("aria-valuenow", "2");
-      email.focus();
-      stopIdleTimer = watchInactivity(() => {
-        form.reset();
-        showNameStep();
-      });
+      goTo(fields.indexOf(invalid));
+      invalidField = invalid;
+      invalid.setAttribute("aria-invalid", "true");
+      invalid.setAttribute("aria-describedby", error.id);
+      error.hidden = false;
+      error.textContent = copy[language].errors[step];
+      invalid.focus();
       return;
     }
-
-    // Scope the greeting to this tab and keep it out of the confirmation URL.
+    if (!isLast) {
+      event.preventDefault();
+      goTo(step + 1);
+      fields[step].focus();
+      return;
+    }
     try {
       sessionStorage.setItem(confirmationKey, JSON.stringify({
-        firstName,
-        intent: topic ? intent : null,
+        firstName: firstName(),
+        intent: topic?.dataset.intent,
+        language,
       }));
     } catch {
-      // The native form submission also works when storage is unavailable.
+      // Netlify submission still works when browser storage is unavailable.
     }
   });
 }
 
-function personalizeConfirmation(heading) {
+function setupConfirmation(heading) {
   let confirmation;
   try {
     confirmation = JSON.parse(sessionStorage.getItem(confirmationKey));
   } catch {
-    // Keep the generic confirmation when storage is unavailable.
+    // Use the generic confirmation when browser storage is unavailable.
   }
 
-  if (confirmation?.firstName) {
-    heading.textContent = `Thanks, ${confirmation.firstName}!`;
-  }
+  const url = new URL(window.location.href);
+  let language = url.searchParams.has("lang") ? getLanguage(url) : (confirmation?.language === "ar" ? "ar" : "en");
+  setupLanguageToggle(language, selected => {
+    language = selected;
+    const text = copy[language];
+    const genericThanks = language === "ar" ? "شكرًا لك" : "Thank you";
+    document.title = language === "ar" ? "شكرًا لك | واحة دبي للسيليكون" : "Thank you | Dubai Silicon Oasis";
+    heading.textContent = confirmation?.firstName ? personalize(text.thanks, confirmation.firstName) : genericThanks;
+    document.querySelector(".confirmation").textContent = text.received;
+    // An explicit English selection must survive a reload from an Arabic submission.
+    if (confirmation) {
+      confirmation.language = language;
+      try {
+        sessionStorage.setItem(confirmationKey, JSON.stringify(confirmation));
+      } catch {
+        // The language selection still applies to the current page.
+      }
+    }
+  });
 
   watchInactivity(() => {
     clearConfirmation();
     const start = new URL("../", window.location.href);
-    if (confirmation?.intent) {
-      start.searchParams.set("intent", confirmation.intent);
-    }
+    if (confirmation?.intent) start.searchParams.set("intent", confirmation.intent);
+    setLanguageInUrl(start, language);
     window.location.replace(start.href);
   });
 }
 
 const leadForm = document.querySelector("#lead-form");
-const confirmationHeading = document.querySelector("#confirmation-heading");
 if (leadForm) {
   setupForm(leadForm);
-} else if (confirmationHeading) {
-  personalizeConfirmation(confirmationHeading);
+} else {
+  setupConfirmation(document.querySelector("#confirmation-heading"));
 }

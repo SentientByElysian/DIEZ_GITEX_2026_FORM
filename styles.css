@@ -47,11 +47,19 @@ body {
   position: absolute;
   top: clamp(1rem, 3vw, 2rem);
   right: clamp(1rem, 4vw, 3rem);
+  left: clamp(1rem, 4vw, 3rem);
+  z-index: 1;
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  direction: ltr;
 }
 
 .brand {
   display: block;
-  width: clamp(12.075rem, 31.05vw, 17.25rem);
+  width: min(58%, clamp(12.075rem, 31.05vw, 17.25rem));
   height: auto;
 }
 
@@ -99,11 +107,11 @@ form {
   height: 0.25rem;
   margin-bottom: 1rem;
   border-radius: 1rem;
-  background: linear-gradient(to right, #102e71 50%, #d8e6ff 50%);
+  background: linear-gradient(to right, #102e71 var(--progress, 20%), #d8e6ff var(--progress, 20%));
 }
 
-.form-progress[aria-valuenow="2"] {
-  background: #102e71;
+[dir="rtl"] .form-progress {
+  background: linear-gradient(to left, #102e71 var(--progress, 20%), #d8e6ff var(--progress, 20%));
 }
 
 .form-step {
@@ -115,12 +123,59 @@ form {
   border: 0;
 }
 
-.form-step[hidden], .field[hidden] {
+.form-step[hidden], .field[hidden], .language-toggle[hidden] {
   display: none;
 }
 
 .form-actions {
-  display: grid;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.form-actions .button {
+  flex: 1;
+}
+
+.form-actions .button.is-continue {
+  flex: none;
+  width: auto;
+  padding-inline: 1.125rem;
+}
+
+.language-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.125rem;
+  padding: 0.125rem;
+  border-radius: 0.5rem;
+  background: #162b50;
+  color: #bacbea;
+}
+
+.language-toggle button {
+  min-height: 2rem;
+  padding: 0.25rem 0.4rem;
+  border: 0;
+  border-radius: 0.35rem;
+  background: transparent;
+  color: #e4edff;
+  font: 700 0.75rem Arial, Tahoma, sans-serif;
+  cursor: pointer;
+}
+
+.language-toggle button[aria-pressed="true"] {
+  background: #e4edff;
+  color: #0b1d50;
+}
+
+.form-error {
+  color: #9f2029;
+  font-size: 0.875rem;
+}
+
+[aria-invalid="true"] {
+  border-color: #9f2029;
 }
 
 label {
@@ -128,18 +183,22 @@ label {
   font-size: 0.9375rem;
 }
 
-input, select, .button {
+input, select, textarea, .button {
   width: 100%;
   min-height: 3.0625rem;
   border-radius: 0.625rem;
   font: inherit;
 }
 
-input, select {
+input, select, textarea {
   padding: 0.625rem 0.8125rem;
   border: 1px solid #879ab4;
   background: #f6f9ff;
   color: #0b1d50;
+}
+
+textarea {
+  resize: vertical;
 }
 
 .select-wrap {
@@ -148,14 +207,14 @@ input, select {
 
 select {
   appearance: none;
-  padding-right: 2.4rem;
+  padding-inline-end: 2.1rem;
 }
 
 .select-wrap::after {
   content: "";
   position: absolute;
   top: 50%;
-  right: 1rem;
+  inset-inline-end: 1rem;
   width: 0.5rem;
   height: 0.5rem;
   border: solid #0b1d50;
