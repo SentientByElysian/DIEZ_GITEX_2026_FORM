@@ -10,7 +10,7 @@ const copy = {
     labels: ["Full name", "Mobile number", "Email address", "Company name (optional)"],
     placeholders: ["Your full name", "+971 50 123 4567", "alex@example.com", "Company name (optional)"],
     inquiry: "Your Inquiry", comment: "Comment", commentHint: "Comment (optional)",
-    options: ["Choose an inquiry", "Setup Business", "Grow my business", "Innovate with Dubai Silicon Oasis", "Engage with Dubai Silicon Oasis"],
+    options: ["Choose an inquiry", "Setup Business", "Grow my business", "Innovate with Dubai Silicon Oasis", "Connect with Dubai Silicon Oasis", "Engage with Dubai Silicon Oasis"],
     next: "Continue", back: "Back", submit: "Submit", progress: "Form progress", language: "Language",
     errors: ["Enter your name.", "Enter a UAE mobile number such as 050 123 4567, or include your country code.", "Enter an email address like alex@example.com.", "", "Choose an inquiry."],
     thanks: "Thanks, {name}!", received: "We’ve received your inquiry."
@@ -25,8 +25,8 @@ const copy = {
     ],
     labels: ["الاسم الكامل", "رقم الهاتف المتحرك", "البريد الإلكتروني", "اسم الشركة (اختياري)"],
     placeholders: ["اسمك الكامل", "+971 50 123 4567", "alex@example.com", "اسم الشركة (اختياري)"],
-    inquiry: "استفسارك", comment: "تعليق", commentHint: "تعليق (اختياري)",
-    options: ["اختر نوع الاستفسار", "تأسيس عمل تجاري", "تنمية أعمالي", "الابتكار مع واحة دبي للسيليكون", "التفاعل مع واحة دبي للسيليكون"],
+    inquiry: "استفسارك", comment: "ملاحظات", commentHint: "ملاحظات (اختياري)",
+    options: ["اختر نوع الاستفسار", "تأسيس عملي التجاري", "توسيع أعمالي", "الابتكار مع واحة دبي للسيليكون", "التفاعل مع واحة دبي للسيليكون", "التواصل مع واحة دبي للسيليكون"],
     next: "متابعة", back: "رجوع", submit: "إرسال", progress: "تقدّم النموذج", language: "اللغة",
     errors: ["أدخل اسمك.", "أدخل رقم هاتف متحرك إماراتيًا مثل 050 123 4567، أو أضف رمز بلدك.", "أدخل عنوان بريد إلكتروني مثل alex@example.com.", "", "اختر نوع الاستفسار."],
     thanks: "شكرًا يا {name}!", received: "لقد استلمنا استفسارك."
@@ -142,7 +142,9 @@ function setupForm(form) {
   const backButton = form.querySelector("#form-back");
   const url = new URL(window.location.href);
   const requestedIntent = url.searchParams.get("intent")?.trim().toLowerCase();
-  const topic = Array.from(inquiry.options).find(option => option.value && option.dataset.intent === requestedIntent);
+  const topic = requestedIntent
+    ? Array.from(inquiry.options).find(option => option.value && option.dataset.intent === requestedIntent)
+    : undefined;
   if (topic) {
     topic.defaultSelected = true;
     topic.selected = true;
